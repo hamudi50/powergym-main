@@ -1,10 +1,5 @@
 <?php
-$host     = "localhost";
-$user     = "root";
-$password = "";
-$database = "powergym";
-
-$conn = mysqli_connect($host, $user, $password, $database);
+$conn = mysqli_connect("localhost", "root", "", "powergym");
 
 if (!$conn) {
     die("Connection failed: " . mysqli_connect_error());

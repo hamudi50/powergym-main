@@ -24,37 +24,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
     if (empty($errors)) {
-        $stmt = mysqli_prepare(
-            $conn,
-            "SELECT id, first_name, last_name, email, phone, password, role FROM users WHERE email = ? LIMIT 1"
-        );
+        $stmt = mysqli_prepare($conn, "SELECT id, full_name, email, password, role FROM users WHERE email = ? LIMIT 1");
         mysqli_stmt_bind_param($stmt, "s", $email);
         mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-
-        if ($user = mysqli_fetch_assoc($result)) {
-            if (password_verify($password, $user['password'])) {
-                $_SESSION['user_id']    = (int) $user['id'];
-                $_SESSION['user_name']  = $user['first_name'] . ' ' . $user['last_name'];
-                $_SESSION['first_name'] = $user['first_name'];
-                $_SESSION['last_name']  = $user['last_name'];
-                $_SESSION['user_email'] = $user['email'];
-                $_SESSION['user_phone'] = $user['phone'];
-                $_SESSION['role']       = $user['role'];
-
-                mysqli_stmt_close($stmt);
-                mysqli_close($conn);
-
-                if ($user['role'] === 'admin') {
-                    header('Location: admin.php');
-                } else {
-                    header('Location: index.php');
-                }
-                exit;
-            }
-        }
-
+        $user = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
         mysqli_stmt_close($stmt);
+
+        if ($user && password_verify($password, $user['password'])) {
+            $_SESSION['user_id']   = (int) $user['id'];
+            $_SESSION['full_name'] = $user['full_name'];
+            $_SESSION['email']     = $user['email'];
+            $_SESSION['role']      = $user['role'];
+
+            mysqli_close($conn);
+            header('Location: ' . ($user['role'] === 'admin' ? 'admin.php' : 'index.php'));
+            exit;
+        }
         $errors['general'] = 'Invalid email or password.';
     }
 }
@@ -79,16 +64,14 @@ mysqli_close($conn);
 
     <div class="auth-container">
         <div class="form-card">
-            <h2>Sign In</h2>
+            <h2>Login</h2>
 
             <?php if (isset($_GET['registered'])): ?>
                 <div class="success-msg">Account created successfully. You can now log in.</div>
             <?php endif; ?>
-
             <?php if (isset($_GET['login_required'])): ?>
-                <div class="error-msg">Please log in first to subscribe to a membership plan.</div>
+                <div class="error-msg">Please log in first to subscribe to a plan.</div>
             <?php endif; ?>
-
             <?php if (isset($errors['general'])): ?>
                 <div class="error-msg"><?= clean($errors['general']) ?></div>
             <?php endif; ?>
